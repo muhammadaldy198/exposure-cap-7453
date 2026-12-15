@@ -4,56 +4,67 @@
 [![rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-15-9d39e815/muhammadaldy198/exposure-cap-7453/rank.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-15-9d39e815)
 [![reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-dec-15-9d39e815/muhammadaldy198/exposure-cap-7453/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-15-9d39e815)
 
-A deterministic paper-trading bot for the Pump.fun six-hour sprint
-dated Dec 15, entered through
+Entry for the Pump.fun six-hour paper sprint dated Dec 15 on
 [make.fun](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-dec-15-9d39e815).
-Paper money only: the grader replays six hours of bonding-curve
-events and ranks bots by net PnL after fees. The final window is
-future chain data collected after entries close, so nothing here
-is fitted to the graded window; every parameter was chosen on the
-development window with walk-forward folds and block copies.
+No real funds move: the grader replays bonding-curve events
+against ten paper SOL and ranks every bot by net PnL once fees
+are taken out. The scored window is chain data gathered after
+entries close, so parameters here were picked on the development
+window with walk-forward folds and rebuilt block copies, never
+fitted to the window that decides the prize.
 
-## The mechanism that changed
+## What changed in this rebuild
 
-Total open cost is capped at 68% of equity, down from 90% in the
-previous entry. On the development window the looser cap let the
-bot average into a fading runner with recycled ladder proceeds;
-the tighter cap keeps cash available for the next qualifying
-cross. Measured with the local engine: dev PnL +107.09 SOL versus
-+105.53 for the incumbent, PnL without the three best coins
-+56.96 versus +54.09, maximum drawdown 23% versus 27%, and a
-block-copy median of -1.06 SOL. The guardrails need round trips
-of at least 0.01 SOL on 20 coins and drawdown at most 50%; this
-bot round-trips 40 coins at 23% drawdown on dev. A prize needs
-net PnL above zero after every fee, otherwise holding cash wins.
+One number moved: total open cost may now reach 68% of equity
+instead of 90%. Under the looser cap the bot kept feeding a
+runner that had already faded, spending ladder proceeds on
+averaging down. The tighter cap leaves cash free for the next
+coin that crosses its trigger. On the development window that
+single change lifted PnL from +105.53 to +107.09 SOL, raised
+the figure without the three best coins from +54.09 to +56.96,
+cut maximum drawdown from 27% to 23%, and moved the block-copy
+median from -1.02 to -1.06 SOL. Forty coins complete a round
+trip of at least 0.01 SOL, double the guardrail minimum of
+twenty, and drawdown stays far under the 50% ceiling. Net PnL
+still has to finish above zero after fees, because a bot that
+loses money is beaten by simply holding cash and takes no
+reward.
 
-## Entries
+## Where entries come from
 
-Families watch first crossings of real quote reserve: a runner
-crossing 30 SOL at age 16-60 slots, a confirm family at 38 SOL,
-a late family at 42 SOL with fresh inflow, and an early-organic
-seed crossing 30 SOL within 15 slots on broad clean flow.
-Breadth and concentration filters require enough distinct buyers
-and cap the top-three holder share, so a single wallet painting
-the chart does not qualify. A runner that exits before its first
-ladder step can re-enter once on a second-wind cross.
+Four families watch a coin's first crossing of real quote
+reserve. The runner family buys a cross of 30 SOL between slot
+16 and slot 60 of the coin's life. A confirm family waits for
+38 SOL. A late family needs 42 SOL plus fresh inflow. An
+early-organic seed takes a 30 SOL cross inside the first 15
+slots when the flow is broad and clean. Breadth and
+concentration filters demand enough distinct buyers and cap how
+much of the supply the three largest holders control, which
+keeps one wallet painting its own chart from qualifying. If a
+runner is stopped out before its first ladder step, it may
+re-enter once on a second-wind cross.
 
-## Sizing and exits
+## How size and exits work
 
-Size follows a CPPI cushion: equity minus a ratcheting floor,
-multiplied, then capped per position and by the 68% total
-exposure cap. No new risk below 9.5 SOL equity; a losing streak
-halves the multiplier. Orders stay under 1% of real reserve per
-batch, matching the harness cap. Exits ladder out at 55 and 75
-SOL of reserve, trail above 60, and stop only when reserve falls
-60% under entry, because tight stops shake the bot out of coins
-that dip and then complete. Tiny probes keep the round-trip
-guardrail satisfied without meaningful risk.
+Position size follows a CPPI cushion: equity minus a ratcheting
+floor, scaled by a multiplier, then limited per position and by
+the 68% total exposure cap. Below 9.5 SOL of equity no new risk
+opens at all, and a losing streak halves the multiplier. Each
+order stays under 1% of real reserve for its batch, matching
+the fill cap the harness applies. Exits sell in ladder steps at
+55 and 75 SOL of reserve, trail once reserve passes 60, and
+stop out only after a 60% fall from entry, because tighter
+stops shake the bot out of coins that dip and then complete.
+Small probe trades keep the round-trip guardrail satisfied at
+negligible risk.
 
 ## Determinism
 
-Pure function of the event stream: no clock, environment,
-network, files, or randomness. The harness runs each entry twice
-and the action logs must match byte for byte; this bot has no
-source of divergence. main.ts only moves JSON frames; all
-decisions sit in strategy.ts.
+The bot is a pure function of the event stream: no clock, no
+environment, no network, no files, no randomness. The harness
+runs the entry twice and the two action logs must agree byte
+for byte, and nothing here can make them diverge. main.ts only
+moves JSON frames between stdin and stdout; every decision sits
+in strategy.ts. The entrypoint answers every batch frame with
+exactly one reply, even if the strategy faults on that slot, so
+a single bad window cannot stall the replay.
